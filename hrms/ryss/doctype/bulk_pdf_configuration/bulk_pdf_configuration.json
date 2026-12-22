@@ -1,0 +1,104 @@
+{
+ "actions": [],
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "document_type",
+  "print_format",
+  "button_label",
+  "column_break_main",
+  "allowed_roles",
+  "run_monthly",
+  "section_break_filters",
+  "filter_fields",
+  "column_break_filters",
+  "required_filters"
+ ],
+ "fields": [
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "document_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Document Type",
+   "options": "DocType",
+   "reqd": 1
+  },
+  {
+   "description": "Must be a Jinja (HTML) print format of the Document Type above.",
+   "fieldname": "print_format",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Print Format",
+   "options": "Print Format",
+   "reqd": 1
+  },
+  {
+   "description": "Name of the button on the list. Empty = \"Download Bulk PDFs\".",
+   "fieldname": "button_label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Button Label"
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "One role per line. Only these roles see the button and can create the ZIP.",
+   "fieldname": "allowed_roles",
+   "fieldtype": "Small Text",
+   "label": "Allowed Roles",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "description": "On the 1st of every month, create the ZIP for the previous month. Needs year and month in Filter Fields.",
+   "fieldname": "run_monthly",
+   "fieldtype": "Check",
+   "label": "Run Monthly"
+  },
+  {
+   "fieldname": "section_break_filters",
+   "fieldtype": "Section Break",
+   "label": "Filters"
+  },
+  {
+   "description": "Fieldnames of the Document Type, one per line. Each one becomes a filter in the dialog.",
+   "fieldname": "filter_fields",
+   "fieldtype": "Small Text",
+   "label": "Filter Fields"
+  },
+  {
+   "fieldname": "column_break_filters",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Filters that must be filled, one per line. Each must also be in Filter Fields.",
+   "fieldname": "required_filters",
+   "fieldtype": "Small Text",
+   "label": "Required Filters"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "RySS",
+ "name": "Bulk PDF Configuration",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

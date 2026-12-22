@@ -20,12 +20,12 @@ fixtures = [
     #     ]
     # },
 
-    {
-        "dt": "Client Script",
-        "filters": [
-            ["name", "=", "Bulk Download Timesheet"]
-        ]
-    },
+    # {
+    #     "dt": "Client Script",
+    #     "filters": [
+    #         ["name", "=", "Bulk Download Timesheet"]
+    #     ]
+    # },
     #  {
     #     "dt": "Notification",
     #     "filters": [
@@ -39,8 +39,12 @@ fixtures = [
 # app_include_css = "/assets/hrms/css/hrms.css"
 app_include_js = [
 	"hrms.bundle.js",
+	"bulk_pdf_download.bundle.js",
 ]
-app_include_css = "hrms.bundle.css"
+app_include_css = [
+	"hrms.bundle.css",
+	"bulk_pdf_download.bundle.css",
+]
 
 # website
 
@@ -250,7 +254,7 @@ scheduler_events = {
 		"hrms.hr.utils.allocate_earned_leaves",
 	],
 	"weekly": ["hrms.controllers.employee_reminders.send_reminders_in_advance_weekly"],
-	"monthly": ["hrms.controllers.employee_reminders.send_reminders_in_advance_monthly","hrms.api.api.generate_bulk_timesheet_pdfs"],
+	"monthly": ["hrms.controllers.employee_reminders.send_reminders_in_advance_monthly","hrms.api.bulk_pdf.run_monthly"],
 }
 
 advance_payment_payable_doctypes = ["Gratuity", "Employee Advance"]

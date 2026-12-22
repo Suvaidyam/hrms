@@ -1,0 +1,419 @@
+// Styles for the bulk PDF (ZIP) download progress: public/js/bulk_pdf_download.bundle.js
+// Colours come from Frappe's CSS variables, so light and dark mode both work.
+
+// ---------------------------------------------------------------------------
+// Progress popup
+// ---------------------------------------------------------------------------
+
+.bp-dialog .modal-dialog {
+	max-width: 520px;
+}
+
+// "Cancel Download" button (red outline, filled red on hover)
+.bp-dialog .btn-modal-secondary.bp-cancel-btn {
+	border: 1px solid var(--red-500);
+	background: transparent;
+	color: var(--red-600, var(--red-500));
+	font-weight: 600;
+
+	&:hover,
+	&:focus {
+		background: var(--red-500);
+		color: #fff;
+	}
+}
+
+.bulk-pdf-progress {
+	--bp-color: var(--primary);
+	--bp-soft: var(--subtle-accent, var(--control-bg));
+	padding: 4px 0 2px;
+
+	&[data-state="complete"] {
+		--bp-color: var(--green-500);
+		--bp-soft: var(--green-50, var(--control-bg));
+	}
+
+	&[data-state="failed"],
+	&[data-state="stopped"],
+	&[data-state="deleted"] {
+		--bp-color: var(--red-500);
+		--bp-soft: var(--red-50, var(--control-bg));
+	}
+
+	// Top: ring on the left, status + request on the right
+	.bp-hero {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		padding: 10px 12px;
+		margin-bottom: 10px;
+		border-radius: var(--border-radius-lg, 12px);
+		background: linear-gradient(90deg, var(--bp-soft) 0%, transparent 100%);
+	}
+
+	.bp-titles {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.bp-status {
+		font-size: var(--text-base);
+		font-weight: 600;
+		color: var(--heading-color, var(--text-color));
+	}
+
+	.bp-subtitle {
+		margin-top: 1px;
+		font-size: var(--text-xs, 0.75rem);
+		color: var(--text-muted);
+		line-height: 1.9; // room for the chips when they wrap to a second line
+	}
+
+	// "Year 2025", "Month 12": the selected filters, highlighted
+	.bp-filter {
+		display: inline-block;
+		padding: 0 8px;
+		border-radius: 999px;
+		background: var(--blue-100, var(--control-bg));
+		color: var(--blue-700, var(--text-color));
+		font-weight: 600;
+		line-height: 1.6;
+		white-space: nowrap;
+	}
+
+	// • between "Year 2025" and "Month 12"
+	.bp-filter-sep {
+		margin: 0 5px;
+		color: var(--blue-500, var(--text-muted));
+		font-weight: 700;
+	}
+
+	// "Elapsed 1:27 · About 10 min left": highlighted so the time is easy to spot
+	.bp-time {
+		display: block;
+		width: fit-content;
+		margin-top: 6px;
+		padding: 3px 10px;
+		border-radius: 999px;
+		background: var(--orange-50, var(--control-bg));
+		color: var(--orange-700, var(--text-color));
+		font-size: var(--text-sm);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+
+		&::before {
+			content: "⏱ ";
+		}
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	.bp-request {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 6px;
+		padding: 2px 10px;
+		border: 1px solid var(--primary);
+		border-radius: 999px;
+		background: var(--subtle-accent, var(--control-bg));
+		font-size: var(--text-sm);
+		color: var(--text-muted);
+
+		a {
+			font-weight: 700;
+			color: var(--primary);
+		}
+	}
+
+	// Round progress ring
+	.bp-ring {
+		position: relative;
+		width: 58px;
+		height: 58px;
+		flex-shrink: 0;
+
+		svg {
+			width: 100%;
+			height: 100%;
+			transform: rotate(-90deg); // start at 12 o'clock
+		}
+
+		circle {
+			fill: none;
+			stroke-width: 10;
+		}
+	}
+
+	.bp-ring-track {
+		stroke: var(--gray-200, var(--border-color));
+	}
+
+	.bp-ring-fill {
+		stroke: var(--bp-color);
+		stroke-linecap: round;
+		transition: stroke-dashoffset 0.6s ease;
+	}
+
+	&[data-state="queued"] .bp-ring svg {
+		animation: bp-spin 1.2s linear infinite;
+	}
+
+	.bp-ring-center {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--bp-color);
+
+		svg.icon {
+			width: 20px;
+			height: 20px;
+		}
+	}
+
+	.bp-ring-percent {
+		font-size: 0.95rem;
+		font-weight: 700;
+		color: var(--text-color);
+		font-variant-numeric: tabular-nums;
+
+		small {
+			margin-left: 1px;
+			font-size: 0.5em;
+			font-weight: 600;
+			color: var(--text-muted);
+		}
+	}
+
+	// Steps: Queued → Creating PDFs → Packing ZIP → Ready
+	.bp-steps {
+		display: flex;
+		align-items: center;
+		margin-bottom: 10px;
+	}
+
+	.bp-step {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 10.5px;
+		color: var(--text-muted);
+		white-space: nowrap;
+
+		&.active {
+			color: var(--text-color);
+			font-weight: 600;
+
+			.bp-step-dot {
+				border-color: var(--primary);
+				color: var(--primary);
+				box-shadow: 0 0 0 3px var(--subtle-accent, transparent);
+			}
+		}
+
+		&.done {
+			color: var(--text-color);
+
+			.bp-step-dot {
+				border-color: var(--green-500);
+				background: var(--green-500);
+				color: #fff;
+			}
+		}
+	}
+
+	.bp-step-dot {
+		width: 15px;
+		height: 15px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: 1.5px solid var(--border-color);
+		border-radius: 50%;
+		background: var(--card-bg, var(--fg-color));
+		font-size: 9px;
+		font-weight: 600;
+	}
+
+	.bp-step-line {
+		flex: 1;
+		min-width: 6px;
+		height: 1.5px;
+		margin: 0 4px;
+		background: var(--border-color);
+	}
+
+	// Ready / Remaining / Failed boxes
+	.bp-stats {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 6px;
+	}
+
+	.bp-stat {
+		padding: 4px;
+		border: 1px solid var(--border-color);
+		border-radius: var(--border-radius-md, 8px);
+		text-align: center;
+	}
+
+	.bp-stat-value {
+		font-size: var(--text-base);
+		font-weight: 600;
+		color: var(--text-color);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bp-stat-label {
+		font-size: 10px;
+		color: var(--text-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.bp-stat-ready .bp-stat-value {
+		color: var(--green-600, var(--green-500));
+	}
+
+	.bp-stat-failed .bp-stat-value {
+		color: var(--red-500);
+	}
+
+	// Message under the boxes
+	.bp-message {
+		margin-top: 8px;
+		font-size: var(--text-xs, 0.75rem);
+		color: var(--text-color);
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	.bp-hint {
+		margin: 6px 0 0;
+		color: var(--text-muted);
+	}
+}
+
+@keyframes bp-spin {
+	from {
+		transform: rotate(-90deg);
+	}
+	to {
+		transform: rotate(270deg);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Small card at the bottom right (while the popup is closed)
+// ---------------------------------------------------------------------------
+
+.bp-dock {
+	position: fixed;
+	right: 20px;
+	bottom: 20px;
+	z-index: 1030;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	touch-action: none; // let a finger drag the cards instead of scrolling the page
+	user-select: none;
+
+	&.bp-dragging .bp-dock-card {
+		cursor: grabbing;
+		transform: none;
+		box-shadow: var(--shadow-xl, 0 12px 32px rgba(0, 0, 0, 0.2));
+	}
+}
+
+.bp-dock-card {
+	width: 230px;
+	padding: 8px 10px;
+	cursor: pointer;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-lg, 12px);
+	background: var(--card-bg, var(--fg-color));
+	box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.15));
+	transition: transform 0.15s ease;
+
+	&:hover {
+		transform: translateY(-2px);
+	}
+
+	// closed popup = card visible; .hidden while the popup is open,
+	// .bp-off-page on pages that are not about this download
+	&.hidden,
+	&.bp-off-page {
+		display: none;
+	}
+}
+
+.bp-dock-top {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.bp-dock-icon {
+	display: flex;
+	color: var(--primary);
+}
+
+.bp-dock-status {
+	flex: 1;
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.bp-dock-percent {
+	font-weight: 700;
+	color: var(--text-color);
+	font-variant-numeric: tabular-nums;
+}
+
+.bp-dock-subtitle {
+	margin: 2px 0 8px;
+	font-size: var(--text-xs, 0.75rem);
+	color: var(--text-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bp-dock-bar {
+	height: 6px;
+	border-radius: 999px;
+	background: var(--gray-100, var(--control-bg));
+	overflow: hidden;
+
+	.progress-bar {
+		border-radius: 999px;
+		transition: width 0.6s ease;
+	}
+
+	.bp-bar-waiting {
+		opacity: 0.35;
+	}
+}
+
+// same highlight as the time in the popup
+.bp-dock-time {
+	width: fit-content;
+	margin-top: 6px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--orange-50, var(--control-bg));
+	color: var(--orange-700, var(--text-color));
+	font-size: var(--text-xs, 0.75rem);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+
+	&::before {
+		content: "⏱ ";
+	}
+}
