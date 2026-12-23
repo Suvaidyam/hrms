@@ -2,6 +2,27 @@
 // Colours come from Frappe's CSS variables, so light and dark mode both work.
 
 // ---------------------------------------------------------------------------
+// Selected filters as chips: "Year 2025 • Month 12" (popup and banner)
+// ---------------------------------------------------------------------------
+
+.bp-filter {
+	display: inline-block;
+	padding: 0 8px;
+	border-radius: 999px;
+	background: var(--blue-100, var(--control-bg));
+	color: var(--blue-700, var(--text-color));
+	font-weight: 600;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.bp-filter-sep {
+	margin: 0 5px;
+	color: var(--blue-500, var(--text-muted));
+	font-weight: 700;
+}
+
+// ---------------------------------------------------------------------------
 // Progress popup
 // ---------------------------------------------------------------------------
 
@@ -67,25 +88,6 @@
 		font-size: var(--text-xs, 0.75rem);
 		color: var(--text-muted);
 		line-height: 1.9; // room for the chips when they wrap to a second line
-	}
-
-	// "Year 2025", "Month 12": the selected filters, highlighted
-	.bp-filter {
-		display: inline-block;
-		padding: 0 8px;
-		border-radius: 999px;
-		background: var(--blue-100, var(--control-bg));
-		color: var(--blue-700, var(--text-color));
-		font-weight: 600;
-		line-height: 1.6;
-		white-space: nowrap;
-	}
-
-	// • between "Year 2025" and "Month 12"
-	.bp-filter-sep {
-		margin: 0 5px;
-		color: var(--blue-500, var(--text-muted));
-		font-weight: 700;
 	}
 
 	// "Elapsed 1:27 · About 10 min left": highlighted so the time is easy to spot
@@ -415,5 +417,146 @@
 
 	&::before {
 		content: "⏱ ";
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Banner on other pages when a download ends (hides after a few seconds)
+// ---------------------------------------------------------------------------
+
+.bp-banner {
+	--bp-color: var(--green-500);
+	--bp-soft: var(--green-50, var(--card-bg));
+	position: fixed;
+	left: 0;
+	right: 0;
+	z-index: 1040;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 6px max(20px, calc((100vw - 1200px) / 2));
+	overflow: hidden;
+	background: linear-gradient(90deg, var(--bp-soft), var(--card-bg, #fff));
+	border-bottom: 1px solid var(--border-color);
+	box-shadow: var(--shadow-sm);
+	animation: bp-banner-in 0.3s ease-out;
+	transition:
+		transform 0.3s ease-in,
+		opacity 0.3s ease-in;
+
+	&[data-color="red"] {
+		--bp-color: var(--red-500);
+		--bp-soft: var(--red-50, var(--card-bg));
+	}
+
+	&[data-color="orange"] {
+		--bp-color: var(--orange-500);
+		--bp-soft: var(--orange-50, var(--card-bg));
+	}
+
+	&.bp-banner-hiding {
+		transform: translateY(-100%);
+		opacity: 0;
+	}
+}
+
+.bp-banner-icon {
+	display: flex;
+	flex-shrink: 0;
+
+	.icon {
+		--icon-stroke: var(--bp-color);
+		width: 20px;
+		height: 20px;
+	}
+}
+
+// title and filters on one line, so the banner stays thin
+.bp-banner-text {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	min-width: 0;
+}
+
+.bp-banner-title {
+	font-size: var(--text-base, 0.875rem);
+	font-weight: 700;
+	color: var(--heading-color, var(--text-color));
+	white-space: nowrap;
+}
+
+.bp-banner-filters {
+	color: var(--text-muted);
+	font-size: var(--text-xs, 0.75rem);
+	line-height: 1.6;
+}
+
+// "Open ... to download it." in the colour of the banner
+.bp-banner-hint {
+	margin-left: auto;
+	padding: 2px 10px;
+	border: 1px solid var(--bp-color);
+	border-radius: 999px;
+	color: var(--bp-color);
+	font-size: var(--text-xs, 0.75rem);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.bp-banner-close {
+	flex-shrink: 0;
+	padding: 2px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-muted);
+
+	&:hover {
+		background: var(--control-bg);
+	}
+}
+
+// small screens: the hint goes to its own line under the title
+@media (max-width: 767px) {
+	.bp-banner {
+		flex-wrap: wrap;
+	}
+
+	.bp-banner-hint {
+		order: 3;
+		margin-left: 40px;
+		white-space: normal;
+	}
+}
+
+// .bp-banner-hint pushes the close button right; without a hint the button does it
+.bp-banner-text + .bp-banner-close {
+	margin-left: auto;
+}
+
+// line at the bottom that shrinks until the banner hides
+.bp-banner-timer {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	height: 2px;
+	background: var(--bp-color);
+	transform-origin: left;
+	animation: bp-banner-timer var(--bp-banner-seconds, 5s) linear forwards;
+}
+
+@keyframes bp-banner-in {
+	from {
+		transform: translateY(-100%);
+		opacity: 0;
+	}
+}
+
+@keyframes bp-banner-timer {
+	to {
+		transform: scaleX(0);
 	}
 }

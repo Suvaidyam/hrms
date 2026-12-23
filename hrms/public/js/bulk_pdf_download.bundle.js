@@ -10,6 +10,10 @@
 //   4. Corner card       -> small card while the popup is closed (draggable); click = popup
 //   5. ZIP ready         -> the popup opens again with a "Download ZIP" button
 //
+// Card and popup show only on the downloaded DocType's pages and on Bulk Monthly Timesheet.
+// On any other page a banner tells the result and hides after a few seconds; the popup
+// then opens when the user goes to one of those pages.
+//
 // Running downloads are followed in every open tab: saved in the browser, and asked from
 // the server whenever a related list or form opens (see "Startup" at the end).
 //
@@ -23,6 +27,7 @@
 
 	const FIELDS_PER_SECTION = 4; // filter popup: 2 columns x 2 rows, then a divider
 	const POLL_SECONDS = 3; // ask the server for progress in case realtime events don't arrive
+	const BANNER_SECONDS = 5; // banner on other pages when a download ends
 	const KEEP_TRACKING_HOURS = 24; // forget a saved download that never finished
 	const STEPS = [
 		{ state: "queued", label: "Queued" },
@@ -284,6 +289,7 @@
 			this.dialog.onhide = () => {
 				if (this.is_final()) return this.card.remove();
 				this.card.show();
+				if (!this.card.is_on_its_page()) return;
 				frappe.show_alert(
 					{
 						message: __(
@@ -344,13 +350,43 @@
 		}
 
 		// Show the result popup, also when the user had closed it.
+		// On other pages it waits until the user opens one of the two DocTypes.
 		on_finished() {
 			clearInterval(this.clock);
 			this.card.remove();
 
-			if (this.dialog.display) {
-				this.set_buttons();
-			} else if (this.state === "deleted") {
+			if (this.dialog.display) this.set_buttons();
+			else if (this.card.is_on_its_page()) this.show_result();
+			else this.show_result_on_its_page();
+		}
+
+		show_result_on_its_page() {
+			// A banner here that hides by itself; the full popup waits for its page.
+			const open_hint = __("Open {0} to see it.", [__(LOG_DOCTYPE)]);
+			const messages = {
+				complete: [
+					__("Your ZIP is ready"),
+					__("Open {0} to download it.", [__(LOG_DOCTYPE)]),
+					"green",
+				],
+				failed: [__("Bulk download failed"), open_hint, "red"],
+				stopped: [__("Bulk download stopped"), open_hint, "orange"],
+				deleted: [__("Download request deleted"), "", "orange"],
+			};
+			const [title, hint, color] = messages[this.state];
+			show_banner({ title, hint, color, subtitle: this.subtitle });
+			if (this.state === "deleted") return;
+
+			// Frappe's router.off() cannot remove a handler, so a shown result ignores the event.
+			frappe.router?.on?.("change", () => {
+				if (this.result_shown || !this.card.is_on_its_page()) return;
+				this.show_result();
+			});
+		}
+
+		show_result() {
+			this.result_shown = true;
+			if (this.state === "deleted") {
 				frappe.show_alert(
 					{ message: __("The download request was deleted."), indicator: "orange" },
 					8,
@@ -762,6 +798,39 @@
 		const chips = filters.map((filter) => `<span class="bp-filter">${esc(filter)}</span>`);
 		const separator = `<span class="bp-filter-sep">•</span>`;
 		return `${esc(doctype)} ${chips.join(separator)}`;
+	}
+
+	// Banner at the top of the page that hides by itself after BANNER_SECONDS.
+	function show_banner({ title, hint, color, subtitle }) {
+		const esc = frappe.utils.escape_html;
+		const icons = { green: "solid-success", red: "solid-error", orange: "solid-warning" };
+		$(".bp-banner").remove(); // only one at a time
+
+		const $banner = $(`
+			<div class="bp-banner" data-color="${color}" role="status">
+				<div class="bp-banner-icon">${frappe.utils.icon(icons[color], "lg")}</div>
+				<div class="bp-banner-text">
+					<div class="bp-banner-title">${esc(title)}</div>
+					<div class="bp-banner-filters">${subtitle_html(subtitle)}</div>
+				</div>
+				${hint ? `<div class="bp-banner-hint">${esc(hint)}</div>` : ""}
+				<button class="bp-banner-close" aria-label="${__("Close")}">
+					${frappe.utils.icon("close", "sm")}
+				</button>
+				<div class="bp-banner-timer"></div>
+			</div>`)
+			.css({
+				top: $(".navbar").outerHeight() || 0,
+				"--bp-banner-seconds": `${BANNER_SECONDS}s`,
+			})
+			.appendTo("body");
+
+		const hide = () => {
+			$banner.addClass("bp-banner-hiding");
+			setTimeout(() => $banner.remove(), 300);
+		};
+		$banner.find(".bp-banner-close").on("click", hide);
+		setTimeout(hide, BANNER_SECONDS * 1000);
 	}
 
 	function request_link(record) {
