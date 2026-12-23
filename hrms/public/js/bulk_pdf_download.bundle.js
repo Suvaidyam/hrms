@@ -12,7 +12,8 @@
 //
 // Card and popup show only on the downloaded DocType's pages and on Bulk Monthly Timesheet.
 // On any other page a banner tells the result and hides after a few seconds; the popup
-// then opens when the user goes to one of those pages.
+// then opens when the user goes to one of those pages. On Bulk Monthly Timesheet a ready ZIP
+// shows as a banner with its own "Download ZIP" button instead of the popup.
 //
 // Running downloads are followed in every open tab: saved in the browser, and asked from
 // the server whenever a related list or form opens (see "Startup" at the end).
@@ -28,6 +29,7 @@
 	const FIELDS_PER_SECTION = 4; // filter popup: 2 columns x 2 rows, then a divider
 	const POLL_SECONDS = 3; // ask the server for progress in case realtime events don't arrive
 	const BANNER_SECONDS = 4; // banner on other pages when a download ends
+	const DOWNLOAD_BANNER_SECONDS = 10 * 60; // "Download ZIP" banner on Bulk Monthly Timesheet
 	const KEEP_TRACKING_HOURS = 24; // forget a saved download that never finished
 	const STEPS = [
 		{ state: "queued", label: "Queued" },
@@ -374,7 +376,14 @@
 				deleted: [__("Download request deleted"), "", "orange"],
 			};
 			const [title, hint, color] = messages[this.state];
-			show_banner({ title, hint, color, subtitle: this.subtitle });
+			show_banner({
+				title,
+				hint,
+				color,
+				subtitle: this.subtitle,
+				// going there shows the result
+				on_hint_click: () => frappe.set_route("List", LOG_DOCTYPE),
+			});
 			if (this.state === "deleted") return;
 
 			// Frappe's router.off() cannot remove a handler, so a shown result ignores the event.
@@ -391,10 +400,28 @@
 					{ message: __("The download request was deleted."), indicator: "orange" },
 					8,
 				);
+				return;
+			}
+
+			const complete = this.state === "complete";
+			if (complete && frappe.get_route?.()?.[1] === LOG_DOCTYPE) {
+				// on the request list a banner is enough: it has its own Download ZIP button
+				show_banner({
+					title: __("Your ZIP is ready"),
+					hint: __("Download ZIP"),
+					color: "green",
+					subtitle: this.subtitle,
+					on_hint_click: () => this.download_zip(),
+					seconds: DOWNLOAD_BANNER_SECONDS,
+				});
 			} else {
 				this.open();
-				if (this.state === "complete") frappe.utils.play_sound?.("submit");
 			}
+			if (complete) frappe.utils.play_sound?.("submit");
+		}
+
+		download_zip() {
+			window.open(encodeURI(this.data.file_url), "_blank");
 		}
 
 		set_buttons() {
@@ -410,9 +437,7 @@
 			}
 
 			if (this.state === "complete" && this.data.file_url) {
-				dialog.set_primary_action(__("Download ZIP"), () =>
-					window.open(encodeURI(this.data.file_url), "_blank"),
-				);
+				dialog.set_primary_action(__("Download ZIP"), () => this.download_zip());
 			} else {
 				dialog.set_primary_action(__("Close"), () => dialog.hide());
 			}
@@ -800,8 +825,15 @@
 		return `${esc(doctype)} ${chips.join(separator)}`;
 	}
 
-	// Banner at the top of the page that hides by itself after BANNER_SECONDS.
-	function show_banner({ title, hint, color, subtitle }) {
+	// Banner at the top of the page that hides by itself after `seconds`.
+	function show_banner({
+		title,
+		hint,
+		color,
+		subtitle,
+		on_hint_click,
+		seconds = BANNER_SECONDS,
+	}) {
 		const esc = frappe.utils.escape_html;
 		const icons = { green: "solid-success", red: "solid-error", orange: "solid-warning" };
 		$(".bp-banner").remove(); // only one at a time
@@ -821,7 +853,7 @@
 			</div>`)
 			.css({
 				top: $(".navbar").outerHeight() || 0,
-				"--bp-banner-seconds": `${BANNER_SECONDS}s`,
+				"--bp-banner-seconds": `${seconds}s`,
 			})
 			.appendTo("body");
 
@@ -830,12 +862,11 @@
 			setTimeout(() => $banner.remove(), 300);
 		};
 		$banner.find(".bp-banner-close").on("click", hide);
-		// "Open Bulk Monthly Timesheet ...": going there opens the result popup
 		$banner.find(".bp-banner-hint").on("click", () => {
 			hide();
-			frappe.set_route("List", LOG_DOCTYPE);
+			on_hint_click?.();
 		});
-		setTimeout(hide, BANNER_SECONDS * 1000);
+		setTimeout(hide, seconds * 1000);
 	}
 
 	function request_link(record) {
