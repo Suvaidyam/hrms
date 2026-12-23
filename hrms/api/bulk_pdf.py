@@ -10,7 +10,7 @@ Flow:
 	-> build_zip()           renders the PDFs (in parallel), writes the ZIP, attaches it
 	-> status "Complete"     the Notification on that record emails the download link
 	-> get_progress()        polled by the browser for the progress popup
-	-> get_running()         the user's running downloads, so their corner card shows on any open page
+	-> get_running()         the user's running downloads, so their corner card shows on the related pages
 	-> stop()                "Cancel Download" button: ends the job, the request becomes "Failed"
 """
 
@@ -346,6 +346,14 @@ def _clean_filters(config: frappe._dict, filters: dict | None) -> dict:
 		)
 
 	cleaned = {key: value for key, value in filters.items() if value not in (None, "")}
+
+	# plain values only: a list like [">", 0] would act as an operator and skip the required filters
+	not_plain = [key for key, value in cleaned.items() if not isinstance(value, str | int | float)]
+	if not_plain:
+		frappe.throw(
+			_("Please select a single value for {0}.").format(_labels(not_plain)), title=_("Invalid Filters")
+		)
+
 	missing = [key for key in config.required_filters if key not in cleaned]
 	if missing:
 		frappe.throw(_("Please select {0}.").format(_labels(missing)), title=_("Missing Filters"))

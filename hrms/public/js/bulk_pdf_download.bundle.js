@@ -27,7 +27,7 @@
 
 	const FIELDS_PER_SECTION = 4; // filter popup: 2 columns x 2 rows, then a divider
 	const POLL_SECONDS = 3; // ask the server for progress in case realtime events don't arrive
-	const BANNER_SECONDS = 5; // banner on other pages when a download ends
+	const BANNER_SECONDS = 4; // banner on other pages when a download ends
 	const KEEP_TRACKING_HOURS = 24; // forget a saved download that never finished
 	const STEPS = [
 		{ state: "queued", label: "Queued" },
@@ -813,8 +813,8 @@
 					<div class="bp-banner-title">${esc(title)}</div>
 					<div class="bp-banner-filters">${subtitle_html(subtitle)}</div>
 				</div>
-				${hint ? `<div class="bp-banner-hint">${esc(hint)}</div>` : ""}
-				<button class="bp-banner-close" aria-label="${__("Close")}">
+				${hint ? `<button type="button" class="bp-banner-hint">${esc(hint)}</button>` : ""}
+				<button type="button" class="bp-banner-close" aria-label="${__("Close")}">
 					${frappe.utils.icon("close", "sm")}
 				</button>
 				<div class="bp-banner-timer"></div>
@@ -830,6 +830,11 @@
 			setTimeout(() => $banner.remove(), 300);
 		};
 		$banner.find(".bp-banner-close").on("click", hide);
+		// "Open Bulk Monthly Timesheet ...": going there opens the result popup
+		$banner.find(".bp-banner-hint").on("click", () => {
+			hide();
+			frappe.set_route("List", LOG_DOCTYPE);
+		});
 		setTimeout(hide, BANNER_SECONDS * 1000);
 	}
 
